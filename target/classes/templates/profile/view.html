@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${profile.fullName} + ' — Oh Hey'">Анкета</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+</head>
+<body>
+
+<nav class="navbar">
+    <div class="nav-inner">
+        <a href="/profiles" class="nav-logo">✦ Oh Hey</a>
+        <div class="nav-links">
+            <a href="/profiles" class="nav-link">Анкети</a>
+            <a href="/profiles/my" class="nav-link">Моя анкета</a>
+            <a href="/profiles/my/edit" class="nav-link">Редагувати</a>
+            <a href="/invitations" class="nav-link nav-inv">
+                Запрошення
+                <span class="badge" th:if="${pendingCount != null and pendingCount > 0}" th:text="${pendingCount}"></span>
+            </a>
+        </div>
+        <form th:action="@{/auth/logout}" method="post" style="display:inline">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <button type="submit" class="btn-logout">Вийти</button>
+        </form>
+    </div>
+</nav>
+
+<div class="page-container">
+    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+    <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+    <a href="/profiles" class="back-link">← Назад до анкет</a>
+
+    <div class="profile-detail">
+        <!-- Ліва колонка: фото -->
+        <div class="detail-left">
+            <div class="detail-photo-wrap">
+                <img th:if="${profile.photoUrl != null}"
+                     th:src="${profile.photoUrl}"
+                     class="detail-photo" alt="Фото">
+                <div th:if="${profile.photoUrl == null}" class="detail-photo-placeholder">
+                    <span th:text="${profile.firstName.charAt(0)}">А</span>
+                </div>
+            </div>
+
+            <!-- Кнопка запрошення -->
+            <div class="invitation-block">
+                <div th:if="${invitationStatus == null}">
+                    <button onclick="document.getElementById('invModal').classList.add('open')"
+                            class="btn btn-primary btn-full">
+                        ♡ Надіслати запрошення
+                    </button>
+                </div>
+                <div th:if="${invitationStatus != null}" class="inv-status-badge"
+                     th:classappend="${invitationStatus.name()} == 'ACCEPTED' ? 'accepted' : (${invitationStatus.name()} == 'REJECTED' ? 'rejected' : 'pending')">
+                    <span th:switch="${invitationStatus.name()}">
+                        <span th:case="'PENDING'">⏳ Запрошення відправлено</span>
+                        <span th:case="'ACCEPTED'">✓ З'єднані</span>
+                        <span th:case="'REJECTED'">✕ Відхилено</span>
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Права колонка: інформація -->
+        <div class="detail-right">
+            <div class="detail-header">
+                <h1 class="detail-name" th:text="${profile.fullName}">Ім'я</h1>
+                <div class="detail-meta">
+                    <span th:if="${profile.age != null}"
+                          class="meta-chip" th:text="${profile.age + ' років'}"></span>
+                    <span th:if="${profile.gender != null}"
+                          class="meta-chip" th:text="${profile.gender}"></span>
+                    <span th:if="${profile.city != null}"
+                          class="meta-chip" th:text="'📍 ' + ${profile.city}"></span>
+                </div>
+            </div>
+
+            <!-- Відкрита інформація -->
+            <div class="detail-section">
+                <h3 class="section-title">Про себе</h3>
+                <p th:if="${profile.bio != null and not #strings.isEmpty(profile.bio)}"
+                   class="detail-bio" th:text="${profile.bio}"></p>
+                <p th:if="${profile.bio == null or #strings.isEmpty(profile.bio)}"
+                   class="detail-empty">Опис відсутній</p>
+            </div>
+
+            <!-- Ключові слова -->
+            <div class="detail-section" th:if="${not #lists.isEmpty(profile.keywordList)}">
+                <h3 class="section-title">Інтереси</h3>
+                <div class="keywords-list">
+                    <span th:each="kw : ${profile.keywordList}"
+                          class="keyword-tag" th:text="${kw}"></span>
+                </div>
+            </div>
+
+            <!-- Закрита інформація -->
+            <div class="detail-section private-section">
+                <h3 class="section-title">
+                    <span th:if="${canViewPrivate}">🔓 Закрита інформація</span>
+                    <span th:unless="${canViewPrivate}">🔒 Закрита інформація</span>
+                </h3>
+
+                <div th:if="${canViewPrivate}" class="private-content">
+                    <div class="private-item" th:if="${profile.phone != null and not #strings.isEmpty(profile.phone)}">
+                        <span class="pi-label">Телефон:</span>
+                        <span class="pi-value" th:text="${profile.phone}"></span>
+                    </div>
+                    <div class="private-item" th:if="${profile.socialMedia != null and not #strings.isEmpty(profile.socialMedia)}">
+                        <span class="pi-label">Соцмережі:</span>
+                        <span class="pi-value" th:text="${profile.socialMedia}"></span>
+                    </div>
+                    <div class="private-item" th:if="${profile.privateNotes != null and not #strings.isEmpty(profile.privateNotes)}">
+                        <span class="pi-label">Нотатки:</span>
+                        <span class="pi-value" th:text="${profile.privateNotes}"></span>
+                    </div>
+                    <p th:if="${(profile.phone == null or #strings.isEmpty(profile.phone)) and
+                                (profile.socialMedia == null or #strings.isEmpty(profile.socialMedia))}"
+                       class="detail-empty">Закрита інформація не заповнена</p>
+                </div>
+
+                <div th:unless="${canViewPrivate}" class="private-locked">
+                    <div class="lock-icon">🔒</div>
+                    <p>Доступно після взаємного прийняття запрошень</p>
+                    <p class="lock-hint">Надішліть запрошення або прийміть запрошення від цього користувача</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal для запрошення -->
+<div id="invModal" class="modal-overlay">
+    <div class="modal">
+        <h3 class="modal-title">Надіслати запрошення</h3>
+        <p class="modal-sub" th:text="'До: ' + ${profile.fullName}"></p>
+        <form th:action="@{/invitations/send/{id}(id=${targetUser.id})}" method="post">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <div class="form-group">
+                <label class="form-label">Повідомлення (необов'язково)</label>
+                <textarea name="message" class="form-input" rows="3"
+                          placeholder="Напишіть коротке повідомлення..."></textarea>
+            </div>
+            <div class="modal-actions">
+                <button type="submit" class="btn btn-primary">Надіслати ♡</button>
+                <button type="button" class="btn btn-outline"
+                        onclick="document.getElementById('invModal').classList.remove('open')">Скасувати</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script th:src="@{/js/main.js}"></script>
+</body>
+</html>

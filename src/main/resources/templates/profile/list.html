@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Анкети — Oh Hey</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar">
+    <div class="nav-inner">
+        <a href="/profiles" class="nav-logo">✦ Oh Hey</a>
+        <div class="nav-links">
+            <a href="/profiles" class="nav-link active">Анкети</a>
+            <a href="/profiles/my" class="nav-link">Моя анкета</a>
+            <a href="/profiles/my/edit" class="nav-link">Редагувати</a>
+            <a href="/invitations" class="nav-link nav-inv">
+                Запрошення
+                <span class="badge" th:if="${pendingCount != null and pendingCount > 0}" th:text="${pendingCount}"></span>
+            </a>
+        </div>
+        <form th:action="@{/auth/logout}" method="post" style="display:inline">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <button type="submit" class="btn-logout">Вийти</button>
+        </form>
+    </div>
+</nav>
+
+<div class="page-container">
+    <!-- Flash -->
+    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+    <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+    <!-- Search -->
+    <div class="search-section">
+        <h1 class="page-title">Знайди свою людину</h1>
+        <form th:action="@{/profiles}" method="get" class="search-form">
+            <input type="text" name="search" th:value="${search}" class="search-input"
+                   placeholder="Пошук за ключовими словами, містом, ім'ям...">
+            <button type="submit" class="btn btn-search">Шукати</button>
+            <a th:if="${search}" href="/profiles" class="btn btn-outline">✕ Скинути</a>
+        </form>
+        <p th:if="${search}" class="search-result-info">
+            Результати для: <strong th:text="${search}"></strong>
+            — знайдено <span th:text="${profiles.size()}">0</span> анкет
+        </p>
+    </div>
+
+    <!-- Grid -->
+    <div class="profiles-grid" th:if="${not #lists.isEmpty(profiles)}">
+        <a th:each="profile : ${profiles}"
+           th:href="@{/profiles/{id}(id=${profile.user.id})}"
+           class="profile-card">
+            <div class="card-photo-wrap">
+                <img th:if="${profile.photoUrl != null}"
+                     th:src="${profile.photoUrl}"
+                     class="card-photo" alt="Фото">
+                <div th:if="${profile.photoUrl == null}" class="card-photo-placeholder">
+                    <span th:text="${profile.firstName.charAt(0)}">А</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <h3 class="card-name" th:text="${profile.fullName}">Ім'я Прізвище</h3>
+                <div class="card-meta">
+                    <span th:if="${profile.age != null}" th:text="${profile.age + ' років'}"></span>
+                    <span th:if="${profile.city != null}" class="card-city" th:text="'📍 ' + ${profile.city}"></span>
+                </div>
+                <p th:if="${profile.bio != null}" class="card-bio"
+                   th:text="${#strings.abbreviate(profile.bio, 100)}"></p>
+                <div class="card-keywords" th:if="${not #lists.isEmpty(profile.keywordList)}">
+                    <span th:each="kw, stat : ${profile.keywordList}" th:if="${stat.index < 4}"
+                          class="keyword-tag" th:text="${kw}"></span>
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <div class="empty-state" th:if="${#lists.isEmpty(profiles)}">
+        <div class="empty-icon">🔍</div>
+        <h3>Анкети не знайдено</h3>
+        <p th:if="${search}">Спробуйте інші ключові слова</p>
+        <p th:unless="${search}">Поки що немає інших користувачів</p>
+    </div>
+</div>
+
+<script th:src="@{/js/main.js}"></script>
+</body>
+</html>
